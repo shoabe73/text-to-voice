@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Text to voice</title>
+<meta name="claude:search" content="A simple text to speech app. Type or paste English text, choose a female or male voice from ten ready-made AI voices, hear a sample of each, then make the audio and save it as MP3. Lilac page with an orange button and a picture of the sound. Also called TTS, voice over maker or text reader.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#cdbcff,#22143f);--ink:light-dark(#21123f,#f3edff);--card:light-dark(#fff,#35225c);--line:light-dark(#21123f,#8f78c9);--soft:light-dark(#4d3b78,#cdbdf2);--hot:#ff6a3d;--on:light-dark(#21123f,#f3edff);--onink:light-dark(#fff,#22143f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+main{max-width:640px;margin:auto;padding:20px 16px 48px;display:grid;gap:20px}
+h1{font-size:34px;line-height:1.05;font-weight:800;margin:0}
+h2{font-size:17px;font-weight:800;margin:0 0 8px}
+p{margin:0}.soft{color:var(--soft);font-size:14px}
+button,textarea{font:inherit;color:inherit}button{cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Text to voice</h1>
+
+<style>
+textarea{display:block;width:100%;min-height:150px;padding:14px;border:2px solid var(--line);border-radius:14px;background:var(--card);resize:vertical}
+.under{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.link{background:none;border:0;padding:0 4px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+</style>
+<section>
+<h2><label for="text">Your text</label></h2>
+<textarea id="text" maxlength="3000" dir="auto" placeholder="Type or paste your text here"></textarea>
+<div class="under"><span class="soft" id="count"></span><button class="link" id="clear">Clear</button></div>
+</section>
+
+<style>
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:2px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--on);color:var(--onink)}
+.seg :focus-visible{outline-offset:-5px}
+#voices{display:grid;gap:8px;margin-top:10px}
+.v{display:grid;grid-template-columns:minmax(0,1fr) auto;background:var(--card);border:2px solid transparent;border-radius:14px}
+.v.on{border-color:var(--hot)}
+.pick{border:0;background:none;text-align:start;padding:10px 14px}
+.pick b{display:block;line-height:1.3}
+.hear{border:0;background:none;padding:0 16px;font-weight:600;display:flex;align-items:center;gap:8px}
+.hear svg,.go svg{width:14px;height:14px;fill:currentColor;flex:none}
+</style>
+<section>
+<h2>Voice</h2>
+<div class="seg" id="sex"><button data-k="f">Female</button><button data-k="m">Male</button></div>
+<div id="voices"></div>
+</section>
+
+<section>
+<h2>Speed</h2>
+<div class="seg" id="speed"><button data-k="0.8">Slow</button><button data-k="1">Normal</button><button data-k="1.2">Fast</button></div>
+</section>
+
+<style>
+.go{width:100%;min-height:58px;border:0;border-radius:14px;background:var(--hot);color:#21123f;font-size:19px;font-weight:800}
+#bar{height:10px;border-radius:9px;background:var(--card);overflow:hidden;margin:12px 0 6px}
+#bar i{display:block;height:100%;width:0;background:var(--hot);transition:width .3s}
+#wave{display:flex;align-items:center;gap:2px;height:84px}
+#wave i{flex:1;background:var(--ink);border-radius:9px;min-height:4px}
+#wave i.past{background:var(--hot)}
+#out{background:var(--card);border-radius:14px;padding:16px;display:grid;gap:12px}
+audio{width:100%;display:block}
+.save{border:2px solid var(--line);background:none;border-radius:12px;font-weight:800;width:100%}
+#msg{font-weight:600}
+</style>
+<section aria-live="polite">
+<button class="go" id="go">Make voice</button>
+<div id="work" hidden><div id="bar"><i></i></div><p id="status"></p></div>
+<p id="msg" hidden style="margin-top:12px"></p>
+</section>
+<section id="out" hidden>
+<div id="wave" aria-hidden="true"></div>
+<audio id="player" controls playsinline></audio>
+<button class="save" id="save" hidden>Save MP3</button>
+</section>
+<p class="soft">AI voices (Kokoro-82M), English only. The first use downloads about 107 MB, so use Wi-Fi. Your text stays on this device.</p>
+</main>
+
+<script>
+{
+const VOICES = [
+  ["af_heart", "Heart", "American, top rated"], ["af_bella", "Bella", "American, top rated"],
+  ["af_nicole", "Nicole", "American, whispery"], ["af_sarah", "Sarah", "American"], ["bf_emma", "Emma", "British"],
+  ["am_michael", "Michael", "American"], ["am_fenrir", "Fenrir", "American"], ["am_puck", "Puck", "American"],
+  ["bm_george", "George", "British"], ["bm_fable", "Fable", "British"]
+];
+const $ = id => document.getElementById(id);
+const PLAY = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 0l11 7-11 7z"/></svg>', STOP = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1h12v12H1z"/></svg>';
+const SILENCE = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==";
+const state = { text: "Hello! This is your new voice app. Type anything you like, choose a voice, and press the button.", sex: "f", f: "af_heart", m: "am_michael", speed: "1" };
+try { Object.assign(state, JSON.parse(localStorage.getItem("tts") || "{}")); } catch {}
+const keep = () => { try { localStorage.setItem("tts", JSON.stringify(state)); } catch {} };
+
+const player = $("player"), sample = new Audio();
+let worker = null, job = 0, busy = false, result = null, resultUrl = "", hearing = "", speaking = false;
+
+const arabic = () => /[\u0600-\u06FF]/.test(state.text);
+
+function show() {
+  $("count").textContent = `${state.text.length} / 3000`;
+  for (const b of $("sex").children) b.setAttribute("aria-pressed", b.dataset.k === state.sex);
+  for (const b of $("speed").children) b.setAttribute("aria-pressed", b.dataset.k === state.speed);
+  $("voices").innerHTML = VOICES.filter(v => v[0][1] === state.sex).map(([id, name, about]) => {
+    const on = state[state.sex] === id;
+    return `<div class="v${on ? " on" : ""}"><button class="pick" data-pick="${id}" aria-pressed="${on}"><b>${name}</b><span class="soft">${about}</span></button><button class="hear" data-hear="${id}" aria-label="${hearing === id ? "Stop" : "Hear"} ${name}">${hearing === id ? STOP + "Stop" : PLAY + "Hear"}</button></div>`;
+  }).join("");
+  $("go").textContent = busy || speaking ? "Stop" : arabic() ? "Read Arabic aloud" : "Make voice";
+}
+function say(text) { $("msg").textContent = text || ""; $("msg").hidden = !text; }
+function progress(share, text) { $("work").hidden = false; $("bar").firstChild.style.width = share * 100 + "%"; $("status").textContent = text; }
+function idle() { busy = false; $("work").hidden = true; show(); }
+
+function engine() {
+  if (worker) return worker;
+  worker = new Worker("engine.js", { type: "module" });
+  worker.onerror = () => { worker = null; if (busy) { idle(); say("The voice engine could not start. Close the page, open it again and retry."); } };
+  worker.onmessage = ({ data: d }) => {
+    if (!busy) return;
+    if (d.type === "loading") return d.got < d.total
+      ? progress(d.got / d.total, `Getting the voices ready: ${Math.round(d.got / 1e6)} of ${Math.round(d.total / 1e6)} MB`)
+      : progress(1, "Starting the voice engine…");
+    if (d.id !== job) return;
+    if (d.type === "progress") progress((d.done + .5) / d.of, d.of > 1 ? `Making part ${d.done + 1} of ${d.of}` : "Making your voice…");
+    if (d.type === "error") { idle(); say("It did not work: " + d.message + ". Please try again."); }
+    if (d.type === "done") finish(d);
+  };
+  return worker;
+}
+
+function finish(d) {
+  idle();
+  if (resultUrl) URL.revokeObjectURL(resultUrl);
+  result = d.blob; resultUrl = URL.createObjectURL(result);
+  $("wave").innerHTML = d.peaks.map(p => `<i style="height:${Math.max(5, p * 100)}%"></i>`).join("");
+  $("out").hidden = false; $("save").hidden = false;
+  player.src = resultUrl;
+  player.play().catch(() => {}); // if refused, the play button is on screen
+  $("out").scrollIntoView({ block: "center", behavior: "smooth" });
+}
+
+function readArabic() {
+  const synth = window.speechSynthesis, v = synth && synth.getVoices().find(v => /^ar/i.test(v.lang));
+  if (!synth) return say("This device has no Arabic voice for the app to use.");
+  const u = new SpeechSynthesisUtterance(state.text);
+  u.lang = v ? v.lang : "ar-SA"; if (v) u.voice = v; u.rate = +state.speed;
+  u.onend = u.onerror = () => { speaking = false; show(); };
+  speaking = true; synth.cancel(); synth.speak(u); show();
+  say("Arabic is read by your device's own voice, so it can't be saved as MP3 and the voices above don't apply.");
+}
+
+function stopSample() { sample.pause(); hearing = ""; }
+
+$("text").value = state.text;
+$("text").oninput = e => { state.text = e.target.value; keep(); show(); };
+$("clear").onclick = () => { $("text").value = state.text = ""; keep(); show(); $("text").focus(); };
+$("sex").onclick = e => { const k = e.target.dataset.k; if (k) { state.sex = k; stopSample(); keep(); show(); } };
+$("speed").onclick = e => { const k = e.target.dataset.k; if (k) { state.speed = k; keep(); show(); } };
+$("voices").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const { pick, hear } = b.dataset, was = hearing;
+  if (pick) state[state.sex] = pick;
+  if (hear) {
+    stopSample(); player.pause();
+    if (was !== hear) { hearing = hear; state[state.sex] = hear; sample.src = `samples/${hear}.mp3`; sample.play().catch(() => { hearing = ""; show(); }); }
+  }
+  keep(); show();
+  document.querySelector(pick ? `[data-pick="${pick}"]` : `[data-hear="${hear}"]`).focus({ preventScroll: true });
+};
+sample.onended = () => { hearing = ""; show(); };
+$("go").onclick = () => {
+  if (speaking) { speechSynthesis.cancel(); speaking = false; return show(); }
+  if (busy) { job++; engine().postMessage({ type: "stop" }); return idle(); }
+  say("");
+  if (!state.text.trim()) { say("Type some text first."); return $("text").focus(); }
+  stopSample(); player.pause();
+  if (arabic()) return readArabic();
+  // Phones only allow sound that starts from a tap, so open the player now.
+  $("out").hidden = true; player.src = SILENCE; player.play().catch(() => {});
+  busy = true; job++;
+  progress(0, "Getting ready…"); show();
+  engine().postMessage({ type: "speak", id: job, text: state.text, voice: state[state.sex], speed: +state.speed });
+};
+player.ontimeupdate = () => {
+  const at = player.currentTime / player.duration * 64;
+  [...$("wave").children].forEach((b, i) => b.classList.toggle("past", i < at));
+};
+$("save").onclick = () => {
+  const a = document.createElement("a");
+  a.href = resultUrl; a.download = "voice.mp3";
+  document.body.append(a); a.click(); a.remove();
+};
+show();
+}
+</script>
+</body>
+</html>
