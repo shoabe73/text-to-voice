@@ -170,7 +170,7 @@ async function speak({ id, text, voice: v, speed }) {
     chunks.push(wave); length += wave.length;
   }
   if (!length) throw new Error("There is nothing to read in this text");
-  postMessage({ type: "done", id, seconds: length / RATE, ...toMp3(chunks, length) });
+  postMessage({ type: "done", id, voice: v, seconds: length / RATE, ...toMp3(chunks, length) });
 }
 
 onmessage = async ({ data }) => {

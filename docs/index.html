@@ -4,14 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Text to voice</title>
-<meta name="claude:search" content="A simple text to speech app. Type or paste English text, choose a female or male voice from ten ready-made AI voices or the phone's own voice, hear a sample of each, then make the audio and save it as MP3. Lilac page with an orange button and a picture of the sound. Also called TTS, voice over maker or text reader.">
+<meta name="claude:search" content="A simple text to speech app. Type or paste English text, choose a female or male voice from ten ready-made AI voices or the phone's own voice, hear a sample of each, then make the audio and save it as MP3. Lilac page with a drawn microphone at the top, a small drawn face for each voice that talks while it plays, and an orange button. Also called TTS, voice over maker or text reader.">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#cdbcff,#22143f);--ink:light-dark(#21123f,#f3edff);--card:light-dark(#fff,#35225c);--line:light-dark(#21123f,#8f78c9);--soft:light-dark(#4d3b78,#cdbdf2);--hot:#ff6a3d;--on:light-dark(#21123f,#f3edff);--onink:light-dark(#fff,#22143f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
-main{max-width:640px;margin:auto;padding:20px 16px 48px;display:grid;gap:20px}
+main{max-width:640px;margin:auto;padding:24px 16px 32px;display:grid;gap:20px}
 h1{font-size:34px;line-height:1.05;font-weight:800;margin:0}
 h2{font-size:17px;font-weight:800;margin:0 0 8px}
 p{margin:0}.soft{color:var(--soft);font-size:14px}
@@ -22,8 +24,39 @@ button,textarea{font:inherit;color:inherit}button{cursor:pointer;min-height:44px
 </style>
 </head>
 <body>
-<main>
+<style>
+header{background:light-dark(#21123f,#3d2670);color:#fff;overflow:hidden}
+header div{max-width:640px;margin:auto;padding:22px 16px 0}
+header p{color:#d9ccff;margin-top:6px}
+#hero{display:block;width:100%;height:auto;margin-top:6px}
+#hero .b{fill:#ff6a3d;transform-box:fill-box;transform-origin:center}
+#hero .b:nth-child(3n){fill:#ffc53d}#hero .b:nth-child(3n+1){fill:#cdbcff}
+.live #hero .b{animation:beat .7s ease-in-out infinite alternate}
+#hero .b:nth-child(2n){animation-delay:-.35s!important}#hero .b:nth-child(3n){animation-delay:-.55s!important}#hero .b:nth-child(5n){animation-delay:-.15s!important}
+@keyframes beat{from{transform:scaleY(.35)}to{transform:scaleY(1.15)}}
+</style>
+<header><div>
 <h1>Text to voice</h1>
+<p>Type it, choose a voice, hear it.</p>
+<svg id="hero" viewBox="0 0 360 150" aria-hidden="true">
+<ellipse cx="180" cy="146" rx="170" ry="12" fill="#fff" opacity=".1"/>
+<g transform="rotate(-6 70 80)">
+<rect x="24" y="26" width="88" height="112" rx="9" fill="#cdbcff"/><rect x="18" y="20" width="88" height="112" rx="9" fill="#fff"/>
+<rect x="30" y="34" width="44" height="9" rx="4" fill="#ff6a3d"/>
+<g fill="#cdbcff"><rect x="30" y="54" width="62" height="6" rx="3"/><rect x="30" y="68" width="54" height="6" rx="3"/><rect x="30" y="82" width="62" height="6" rx="3"/><rect x="30" y="96" width="34" height="6" rx="3"/></g>
+<rect x="68" y="92" width="3" height="14" fill="#21123f"/>
+</g>
+<g fill="none" stroke="#ffc53d" stroke-width="4" stroke-linecap="round"><path d="M118 78h14M118 62l10-6M118 94l10 6"/></g>
+<g>
+<path d="M150 78v4a30 30 0 0 0 60 0v-4M180 112v24M160 138h40" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+<rect x="160" y="22" width="40" height="78" rx="20" fill="#ff6a3d"/><path d="M160 42a20 20 0 0 1 40 0v14h-40z" fill="#ffc53d"/>
+<g stroke="#21123f" stroke-width="3" stroke-linecap="round" opacity=".55"><path d="M170 34h20M170 43h20"/></g>
+<rect x="160" y="54" width="40" height="7" fill="#21123f"/><circle cx="173" cy="74" r="3" fill="#21123f"/><circle cx="187" cy="74" r="3" fill="#21123f"/><path d="M172 83q8 8 16 0" fill="none" stroke="#21123f" stroke-width="3" stroke-linecap="round"/>
+</g>
+<g id="bars"></g>
+</svg>
+</div></header>
+<main>
 
 <style>
 textarea{display:block;width:100%;min-height:150px;padding:14px;border:2px solid var(--line);border-radius:14px;background:var(--card);resize:vertical}
@@ -47,12 +80,20 @@ textarea{display:block;width:100%;min-height:150px;padding:14px;border:2px solid
 .v.on{border-color:var(--hot)}
 .pick{border:0;background:none;text-align:start;padding:10px 14px}
 .pick b{display:block;line-height:1.3}
+.pick{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;padding:8px 0 8px 10px}
+.face{width:52px;height:52px;border-radius:50%;display:block}
+.mouth{transform-box:fill-box;transform-origin:center}
+.talk .mouth{animation:talk .28s ease-in-out infinite alternate}
+.talk .face{outline:3px solid var(--hot);outline-offset:2px}
+@keyframes talk{from{transform:scaleY(.3)}to{transform:scaleY(1.5)}}
+.seg button{display:flex;align-items:center;justify-content:center;gap:8px}.seg svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
+#who{display:flex;align-items:center;gap:12px}#who b{display:block;line-height:1.3}
 .hear{border:0;background:none;padding:0 16px;font-weight:600;display:flex;align-items:center;gap:8px}
 .hear svg,.go svg{width:14px;height:14px;fill:currentColor;flex:none}
 </style>
 <section>
 <h2>Voice</h2>
-<div class="seg" id="source"><button data-k="app">App voices</button><button data-k="device">Device voice</button></div>
+<div class="seg" id="source"><button data-k="app"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>App voices</button><button data-k="device"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>Device voice</button></div>
 <p class="soft" id="note" hidden></p>
 <div class="seg" id="sex"><button data-k="f">Female</button><button data-k="m">Male</button></div>
 <div id="voices"></div>
@@ -60,7 +101,7 @@ textarea{display:block;width:100%;min-height:150px;padding:14px;border:2px solid
 
 <section>
 <h2>Speed</h2>
-<div class="seg" id="speed"><button data-k="0.8">Slow</button><button data-k="1">Normal</button><button data-k="1.2">Fast</button></div>
+<div class="seg" id="speed"><button data-k="0.8"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>Slow</button><button data-k="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></svg>Normal</button><button data-k="1.2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6 6-6 6M9 6l6 6-6 6M15 6l6 6-6 6"/></svg>Fast</button></div>
 </section>
 
 <style>
@@ -81,12 +122,18 @@ audio{width:100%;display:block}
 <p id="msg" hidden style="margin-top:12px"></p>
 </section>
 <section id="out" hidden>
+<div id="who"></div>
 <div id="wave" aria-hidden="true"></div>
 <audio id="player" controls playsinline></audio>
 <button class="save" id="save" hidden>Save MP3</button>
 </section>
 <p class="soft" id="foot"></p>
 </main>
+<style>
+footer{background:light-dark(#21123f,#3d2670);color:#fff;text-align:center;padding:0 16px 28px;font-weight:600;font-size:14px;text-wrap:balance}
+footer svg{display:block;width:calc(100% + 32px);height:44px;margin:0 -16px 14px;fill:var(--bg)}
+</style>
+<footer><svg viewBox="0 0 360 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h360v18q-30 26-60 4t-60 4-60-2-60 4-60-4-60-2z"/></svg>Designed by Dr. Wael Shoabe • Built with Claude</footer>
 
 <script>
 {
@@ -116,6 +163,31 @@ const HEAR = { en: "Hi there. This is how I sound when I read your text.", ar: "
 const synth = window.speechSynthesis;
 const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const $ = id => document.getElementById(id);
+// Drawn faces: [skin, hair colour, hair style, shirt, backdrop, extra]
+const FACES = {
+  af_heart: ["#f2c19a", "#7a3b1e", "long", "#ff6a3d", "#ffd98a"], af_bella: ["#c98a5e", "#2b1a14", "curly", "#ffc53d", "#ffb3a0"],
+  af_nicole: ["#f7d3b5", "#d9a441", "bob", "#7a5cd6", "#bfe3f5", "glasses"], af_sarah: ["#8d5a3b", "#1d1412", "bun", "#ff8fb0", "#cdeccb"], bf_emma: ["#f5cdb0", "#b5482a", "bob", "#2f7fb8", "#ffe0a3"],
+  am_michael: ["#eebb93", "#4a2c1a", "short", "#2f7fb8", "#ffd98a"], am_fenrir: ["#d79c6f", "#2a1c18", "quiff", "#3d9a6a", "#ffc2b0", "beard"], am_puck: ["#f7d3b5", "#c8682c", "wavy", "#ffc53d", "#bfe3f5"],
+  bm_george: ["#f0c4a2", "#a7a3ad", "short", "#7a5cd6", "#cdeccb", "glasses"], bm_fable: ["#93603f", "#1d1412", "quiff", "#ff6a3d", "#ffe0a3", "beard"]
+};
+const HAIR = { // [behind the head, in front of it]
+  long: ["M13 24q0-15 13-15t13 15v18H13z", "M16 23q2-10 13-9 6 1 7 9 1-13-10-13T16 23z"], bob: ["M13 23q0-14 13-14t13 14v9q-13 6-26 0z", "M16 23q8 0 12-8 2 6 8 8 0-12-10-12T16 23z"],
+  bun: ["M20 7a6 6 0 1 1 12 0 6 6 0 0 1-12 0zM15 22q0-13 11-13t11 13z", "M16 22q3-8 10-8t10 8q0-12-10-12T16 22z"], curly: ["M12 26a6 6 0 0 1 1-10 7 7 0 0 1 9-8 8 8 0 0 1 11 2 7 7 0 0 1 6 9 6 6 0 0 1 0 10 6 6 0 0 1-5 6H17a6 6 0 0 1-5-9z", "M16 22q5-1 6-6 6 4 14 5 0-11-10-11T16 22z"],
+  short: ["", "M15 23q-1-14 11-14t11 14q-2-7-6-8-7 1-11 0-4 2-5 8z"], quiff: ["", "M15 22q-2-9 5-12 9-6 15 1 4 4 2 11-2-6-6-7-6 2-11-1-4 2-5 8z"], wavy: ["", "M14 23q-2-6 2-9 2-6 9-5 7-3 10 3 5 4 2 11-2-3-2-6-5 1-8-2-4 4-10 2 0 4-3 6z"]
+};
+function face(id, sex) {
+  const f = FACES[id];
+  if (!f) { // a voice of the device: a phone that talks
+    const c = sex === "f" ? "#ff8fb0" : sex === "m" ? "#5aa7dc" : "#ffc53d";
+    return `<svg class="face" viewBox="0 0 52 52" aria-hidden="true"><path fill="${c}" d="M0 0h52v52H0z"/><rect x="15" y="7" width="22" height="38" rx="5" fill="#21123f"/><rect x="18" y="12" width="16" height="26" rx="2" fill="#fff"/><circle cx="23" cy="21" r="1.8" fill="#21123f"/><circle cx="29" cy="21" r="1.8" fill="#21123f"/><ellipse class="mouth" cx="26" cy="29" rx="4" ry="2.4" fill="#ff6a3d"/><path d="M41 20q4 6 0 12M11 20q-4 6 0 12" fill="none" stroke="#21123f" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+  }
+  const [skin, hair, style, shirt, back, extra] = f, [behind, front] = HAIR[style];
+  return `<svg class="face" viewBox="0 0 52 52" aria-hidden="true"><path fill="${back}" d="M0 0h52v52H0z"/><path fill="${hair}" d="${behind}"/><path fill="${shirt}" d="M6 52q1-13 20-13t20 13z"/><path fill="${skin}" d="M21 32h10v8q-5 5-10 0z"/><ellipse cx="26" cy="24" rx="10" ry="12" fill="${skin}"/>`
+    + (extra === "beard" ? `<path fill="${hair}" d="M16 25q1 13 10 13t10-13q-2 5-6 4.500-4-1.500-8 0-4 .5-6-4.500z"/>` : "")
+    + `<path fill="${hair}" d="${front}"/><circle cx="22" cy="24" r="1.500" fill="#21123f"/><circle cx="30" cy="24" r="1.500" fill="#21123f"/>`
+    + (extra === "glasses" ? `<g fill="none" stroke="#21123f" stroke-width="1.200"><circle cx="22" cy="24" r="3.600"/><circle cx="30" cy="24" r="3.600"/><path d="M25.600 24h.8"/></g>` : "")
+    + `<ellipse class="mouth" cx="26" cy="31" rx="3.200" ry="1.700" fill="#a8323a"/></svg>`;
+}
 const PLAY = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 0l11 7-11 7z"/></svg>', STOP = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1h12v12H1z"/></svg>';
 const SILENCE = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==";
 const state = { text: "Hello! This is your new voice app. Type anything you like, choose a voice, and press the button.", sex: "f", f: "af_heart", m: "am_michael", speed: "1", source: "app", device: {} };
@@ -123,7 +195,7 @@ try { Object.assign(state, JSON.parse(localStorage.getItem("tts") || "{}")); } c
 const keep = () => { try { localStorage.setItem("tts", JSON.stringify(state)); } catch {} };
 
 const player = $("player"), sample = new Audio();
-let worker = null, job = 0, busy = false, result = null, resultUrl = "", hearing = "", speaking = false;
+let made = false, worker = null, job = 0, busy = false, result = null, resultUrl = "", hearing = "", speaking = false;
 
 const arabic = () => /[\u0600-\u06FF]/.test(state.text);
 
@@ -160,8 +232,9 @@ function devicePick(list) {
   return list.find(d => d.id === saved) || list[0];
 }
 
-function row(id, name, about, on) {
-  return `<div class="v${on ? " on" : ""}"><button class="pick" data-pick="${esc(id)}" aria-pressed="${on}"><b>${esc(name)}</b><span class="soft">${esc(about)}</span></button><button class="hear" data-hear="${esc(id)}" aria-label="${hearing === id ? "Stop" : "Hear"} ${esc(name)}">${hearing === id ? STOP + "Stop" : PLAY + "Hear"}</button></div>`;
+function row(id, name, about, on, sex) {
+  const talking = hearing === id || (on && speaking);
+  return `<div class="v${on ? " on" : ""}${talking ? " talk" : ""}"><button class="pick" data-pick="${esc(id)}" aria-pressed="${on}">${face(id, sex)}<span><b>${esc(name)}</b><span class="soft">${esc(about)}</span></span></button><button class="hear" data-hear="${esc(id)}" aria-label="${hearing === id ? "Stop" : "Hear"} ${esc(name)}">${hearing === id ? STOP + "Stop" : PLAY + "Hear"}</button></div>`;
 }
 function show() {
   $("count").textContent = `${state.text.length} / 3000`;
@@ -177,13 +250,20 @@ function show() {
     if (!all.length) note += "This device gives web apps no voice for this language.";
     else if (!sexed) note += "This browser doesn't say which voices are female or male. On Android, choose the voice in the phone's Settings: search for Text-to-speech.";
     else if (missing) note += `This device has no ${state.sex === "f" ? "female" : "male"} voice for this language.`;
-    $("voices").innerHTML = list.map((d, i) => row(d.id, d.name, d.about + (i === 0 && d.tier !== undefined ? ", most natural here" : ""), d === pick)).join("");
+    $("voices").innerHTML = list.map((d, i) => row(d.id, d.name, d.about + (i === 0 && d.tier !== undefined ? ", most natural here" : ""), d === pick, d.sex)).join("");
   } else $("voices").innerHTML = VOICES.filter(v => v[0][1] === state.sex).map(([id, name, about]) => row(id, name, about, state[state.sex] === id)).join("");
+  live();
   $("note").textContent = note; $("note").hidden = !note;
   $("foot").textContent = device
     ? "Device voices need no download and can't be saved as MP3. Some Android voices use the internet."
     : "AI voices (Kokoro-82M), English only. The first use downloads about 107 MB, so use Wi-Fi. Your text stays on this device.";
   $("go").textContent = busy || speaking ? "Stop" : device ? "Read aloud" : "Make voice";
+}
+// Move the picture at the top, and the face, while there is sound.
+function live() {
+  const on = !!hearing || speaking || (made && !player.paused);
+  document.documentElement.classList.toggle("live", on);
+  $("who").classList.toggle("talk", made && !player.paused);
 }
 function say(text) { $("msg").textContent = text || ""; $("msg").hidden = !text; }
 function progress(share, text) { $("work").hidden = false; $("bar").firstChild.style.width = share * 100 + "%"; $("status").textContent = text; }
@@ -211,6 +291,9 @@ function finish(d) {
   if (resultUrl) URL.revokeObjectURL(resultUrl);
   result = d.blob; resultUrl = URL.createObjectURL(result);
   $("wave").innerHTML = d.peaks.map(p => `<i style="height:${Math.max(5, p * 100)}%"></i>`).join("");
+  const v = VOICES.find(v => v[0] === d.voice) || VOICES[0];
+  $("who").innerHTML = `${face(v[0])}<span><b>${v[1]}</b><span class="soft">${Math.max(1, Math.round(d.seconds))} seconds</span></span>`;
+  made = true;
   $("out").hidden = false; $("save").hidden = false;
   player.src = resultUrl;
   player.play().catch(() => {}); // if refused, the play button is on screen
@@ -254,13 +337,13 @@ $("text").value = state.text;
 $("text").oninput = e => { if (speaking) { deviceStop(); idle(); } state.text = e.target.value; keep(); show(); };
 $("clear").onclick = () => { if (speaking) { deviceStop(); idle(); } $("text").value = state.text = ""; keep(); show(); $("text").focus(); };
 $("source").onclick = e => {
-  const k = e.target.dataset.k; if (!k) return;
+  const k = e.target.closest("button")?.dataset.k; if (!k) return;
   if (speaking) { deviceStop(); idle(); }
   if (busy) { job++; engine().postMessage({ type: "stop" }); idle(); }
   state.source = k; stopSample(); say(""); keep(); show();
 };
-$("sex").onclick = e => { const k = e.target.dataset.k; if (k) { state.sex = k; stopSample(); keep(); show(); } };
-$("speed").onclick = e => { const k = e.target.dataset.k; if (k) { state.speed = k; keep(); show(); } };
+$("sex").onclick = e => { const k = e.target.closest("button")?.dataset.k; if (k) { state.sex = k; stopSample(); keep(); show(); } };
+$("speed").onclick = e => { const k = e.target.closest("button")?.dataset.k; if (k) { state.speed = k; keep(); show(); } };
 $("voices").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
   const { pick, hear } = b.dataset, was = hearing;
@@ -286,6 +369,7 @@ $("go").onclick = () => {
   say("");
   if (!state.text.trim()) { say("Type some text first."); return $("text").focus(); }
   stopSample(); player.pause();
+  made = false;
   if (onDevice()) return readAloud();
   // Phones only allow sound that starts from a tap, so open the player now.
   $("out").hidden = true; player.src = SILENCE; player.play().catch(() => {});
@@ -293,6 +377,7 @@ $("go").onclick = () => {
   progress(0, "Getting ready…"); show();
   engine().postMessage({ type: "speak", id: job, text: state.text, voice: state[state.sex], speed: +state.speed });
 };
+player.onplay = player.onpause = player.onended = live;
 player.ontimeupdate = () => {
   const at = player.currentTime / player.duration * 64;
   [...$("wave").children].forEach((b, i) => b.classList.toggle("past", i < at));
@@ -302,6 +387,7 @@ $("save").onclick = () => {
   a.href = resultUrl; a.download = "voice.mp3";
   document.body.append(a); a.click(); a.remove();
 };
+$("bars").innerHTML = [18, 40, 66, 30, 84, 52, 96, 44, 70, 28, 56, 34, 16].map((h, i) => `<rect class="b" x="${226 + i * 10}" y="${78 - h / 2}" width="6" height="${h}" rx="3"/>`).join("");
 show();
 if (synth) {
   // Phones fill their voice list a moment after the page opens.
