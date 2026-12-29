@@ -159,6 +159,22 @@ const KNOWN = {
     ["Mariam", "f", "Mariam", "Arabic"], ["Laila", "f", "Laila", "Arabic"], ["Majed", "m", "Majed", "Arabic"], ["Maged", "m", "Maged", "Arabic"], ["Tarik", "m", "Tarik", "Arabic"]
   ]
 };
+// Edge on a computer has Microsoft's natural voices, two or more for each country. Genders from the same project.
+const EDGE = {
+  f: "Amina Laila Salma Rana Sana Noura Layla Iman Mouna Aysha Amal Zariyah Amany Reem Fatima Maryam Emma Ava Jenny Aria Michelle Ana Sonia Libby Maisie Natasha Clara Neerja Emily Leah Yan Asilia Molly Ezinne Rosa Luna Imani",
+  m: "Ismael Ali Shakir Bassel Taim Fahed Rami Omar Jamal Abdullah Moaz Hamed Laith Hedi Hamdan Saleh Andrew Brian Guy Eric Steffan Christopher Roger Ryan Thomas William Liam Prabhat Connor Luke Sam Chilemba Mitchell Abeo James Wayne Elimu"
+};
+const EDGE_ORDER = {
+  en: ["United States", "United Kingdom", "Australia", "Canada", "Ireland"],
+  ar: ["Egypt", "Kuwait", "Saudi Arabia", "United Arab Emirates", "Qatar", "Bahrain", "Oman", "Jordan", "Lebanon", "Iraq", "Syria"]
+};
+function edgeVoice(v, at) {
+  const m = /^Microsoft (\S+?)(?:Multilingual)? Online \(Natural\) - .*\((.+)\)$/.exec(v.name);
+  if (!m) return null;
+  const sex = EDGE.f.split(" ").includes(m[1]) ? "f" : EDGE.m.split(" ").includes(m[1]) ? "m" : "";
+  const place = EDGE_ORDER[lang()].indexOf(m[2]);
+  return sex && { v, id: v.voiceURI, sex, name: m[1], about: m[2], tier: 3, at: (place < 0 ? 99 : place) * 1000 + at };
+}
 const HEAR = { en: "Hi there. This is how I sound when I read your text.", ar: "مرحبًا، هذا هو صوتي عندما أقرأ النص." };
 const synth = window.speechSynthesis;
 const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -206,7 +222,10 @@ const lang = () => arabic() ? "ar" : "en";
 function deviceVoices() {
   const all = (synth ? synth.getVoices() : []).filter(v => v.lang.toLowerCase().startsWith(lang()) || (lang() === "en" && /^eng/i.test(v.lang)));
   const found = {};
-  for (const v of all) {
+  for (const [i, v] of all.entries()) {
+    const edge = edgeVoice(v, i);
+    if (edge) { found["edge " + edge.name] ??= edge; continue; }
+    if (/^Microsoft .* Online/.test(v.name)) continue;
     const id = `${v.name} ${v.voiceURI}`;
     const at = KNOWN[lang()].findIndex(([k]) => k.includes("-x-") ? id.toLowerCase().includes(k) : new RegExp(`^(Apple |Microsoft )?${k}\\b`, "i").test(v.name));
     if (at < 0) continue;
@@ -250,12 +269,12 @@ function show() {
     if (!all.length) note += "This device gives web apps no voice for this language.";
     else if (!sexed) note += "This browser doesn't say which voices are female or male. On Android, choose the voice in the phone's Settings: search for Text-to-speech.";
     else if (missing) note += `This device has no ${state.sex === "f" ? "female" : "male"} voice for this language.`;
-    $("voices").innerHTML = list.map((d, i) => row(d.id, d.name, d.about + (i === 0 && d.tier !== undefined ? ", most natural here" : ""), d === pick, d.sex)).join("");
+    $("voices").innerHTML = list.map((d, i) => row(d.id, d.name, d.about + (i === 0 && d.tier !== undefined ? (d.tier === 3 ? ", recommended" : ", most natural here") : ""), d === pick, d.sex)).join("");
   } else $("voices").innerHTML = VOICES.filter(v => v[0][1] === state.sex).map(([id, name, about]) => row(id, name, about, state[state.sex] === id)).join("");
   live();
   $("note").textContent = note; $("note").hidden = !note;
   $("foot").textContent = device
-    ? "Device voices need no download and can't be saved as MP3. Some Android voices use the internet."
+    ? "Device voices need no download and can't be saved as MP3. Edge's voices and some Android voices send your text over the internet."
     : "AI voices (Kokoro-82M), English only. The first use downloads about 107 MB, so use Wi-Fi. Your text stays on this device.";
   $("go").textContent = busy || speaking ? "Stop" : device ? "Read aloud" : "Make voice";
 }
@@ -305,6 +324,8 @@ let turn = 0, waiting = [];
 function deviceSpeak(text, d, rate, each, end) {
   const mine = ++turn;
   synth.cancel();
+  // These signs stop Edge's online voices.
+  if (/Online/.test(d.v.name)) text = text.replace(/&/g, lang() === "ar" ? " و " : " and ").replace(/[<>]/g, " ");
   const parts = (text.match(/[^.!?؟…\n]+[.!?؟…\n]*\s*/g) || [text]).reduce((out, s) => {
     if (out.length && out[out.length - 1].length + s.length < 180) out[out.length - 1] += s; else out.push(s);
     return out;
