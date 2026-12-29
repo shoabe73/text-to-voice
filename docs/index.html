@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Text to voice</title>
-<meta name="claude:search" content="A simple text to speech app. Type or paste English text, choose a female or male voice from ten ready-made AI voices, hear a sample of each, then make the audio and save it as MP3. Lilac page with an orange button and a picture of the sound. Also called TTS, voice over maker or text reader.">
+<meta name="claude:search" content="A simple text to speech app. Type or paste English text, choose a female or male voice from ten ready-made AI voices or the phone's own voice, hear a sample of each, then make the audio and save it as MP3. Lilac page with an orange button and a picture of the sound. Also called TTS, voice over maker or text reader.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#cdbcff,#22143f);--ink:light-dark(#21123f,#f3edff);--card:light-dark(#fff,#35225c);--line:light-dark(#21123f,#8f78c9);--soft:light-dark(#4d3b78,#cdbdf2);--hot:#ff6a3d;--on:light-dark(#21123f,#f3edff);--onink:light-dark(#fff,#22143f)}
@@ -42,6 +42,7 @@ textarea{display:block;width:100%;min-height:150px;padding:14px;border:2px solid
 .seg button[aria-pressed=true]{background:var(--on);color:var(--onink)}
 .seg :focus-visible{outline-offset:-5px}
 #voices{display:grid;gap:8px;margin-top:10px}
+#sex{margin-top:10px}#note{margin-top:8px}
 .v{display:grid;grid-template-columns:minmax(0,1fr) auto;background:var(--card);border:2px solid transparent;border-radius:14px}
 .v.on{border-color:var(--hot)}
 .pick{border:0;background:none;text-align:start;padding:10px 14px}
@@ -51,6 +52,8 @@ textarea{display:block;width:100%;min-height:150px;padding:14px;border:2px solid
 </style>
 <section>
 <h2>Voice</h2>
+<div class="seg" id="source"><button data-k="app">App voices</button><button data-k="device">Device voice</button></div>
+<p class="soft" id="note" hidden></p>
 <div class="seg" id="sex"><button data-k="f">Female</button><button data-k="m">Male</button></div>
 <div id="voices"></div>
 </section>
@@ -82,7 +85,7 @@ audio{width:100%;display:block}
 <audio id="player" controls playsinline></audio>
 <button class="save" id="save" hidden>Save MP3</button>
 </section>
-<p class="soft">AI voices (Kokoro-82M), English only. The first use downloads about 107 MB, so use Wi-Fi. Your text stays on this device.</p>
+<p class="soft" id="foot"></p>
 </main>
 
 <script>
@@ -93,10 +96,29 @@ const VOICES = [
   ["am_michael", "Michael", "American"], ["am_fenrir", "Fenrir", "American"], ["am_puck", "Puck", "American"],
   ["bm_george", "George", "British"], ["bm_fable", "Fable", "British"]
 ];
+// Device voices, best first: order and ratings from the Readium speech project (github.com/readium/speech, BSD-3).
+// [text to find in the voice's name or id, gender, name to show, accent]
+const KNOWN = {
+  en: [
+    ["en-us-x-tpc", "f", "Google voice 1", "American"], ["en-us-x-iob", "f", "Google voice 2", "American"], ["en-us-x-iog", "f", "Google voice 3", "American"], ["en-us-x-tpf", "f", "Google voice 4", "American"],
+    ["en-us-x-iom", "m", "Google voice 1", "American"], ["en-us-x-iol", "m", "Google voice 2", "American"], ["en-us-x-tpd", "m", "Google voice 3", "American"],
+    ["en-gb-x-gba", "f", "Google voice 5", "British"], ["en-gb-x-gbc", "f", "Google voice 6", "British"], ["en-gb-x-rjs", "m", "Google voice 4", "British"], ["en-gb-x-gbb", "m", "Google voice 5", "British"],
+    ["Ava", "f", "Ava", "American"], ["Zoe", "f", "Zoe", "American"], ["Allison", "f", "Allison", "American"], ["Nicky", "f", "Nicky", "American"], ["Samantha", "f", "Samantha", "American"], ["Joelle", "f", "Joelle", "American"],
+    ["Serena", "f", "Serena", "British"], ["Kate", "f", "Kate", "British"], ["Stephanie", "f", "Stephanie", "British"], ["Karen", "f", "Karen", "Australian"], ["Matilda", "f", "Matilda", "Australian"], ["Martha", "f", "Martha", "British"], ["Moira", "f", "Moira", "Irish"], ["Tessa", "f", "Tessa", "South African"],
+    ["Evan", "m", "Evan", "American"], ["Nathan", "m", "Nathan", "American"], ["Tom", "m", "Tom", "American"], ["Alex", "m", "Alex", "American"], ["Jamie", "m", "Jamie", "British"], ["Oliver", "m", "Oliver", "British"], ["Daniel", "m", "Daniel", "British"], ["Lee", "m", "Lee", "Australian"], ["Rishi", "m", "Rishi", "Indian"], ["Aaron", "m", "Aaron", "American"], ["Arthur", "m", "Arthur", "British"], ["Gordon", "m", "Gordon", "Australian"]
+  ],
+  ar: [
+    ["ar-xa-x-arc", "f", "Google voice 1", "Arabic"], ["ar-xa-x-arz", "f", "Google voice 2", "Arabic"], ["ar-xa-x-ard", "m", "Google voice 1", "Arabic"], ["ar-xa-x-are", "m", "Google voice 2", "Arabic"],
+    ["Mariam", "f", "Mariam", "Arabic"], ["Laila", "f", "Laila", "Arabic"], ["Majed", "m", "Majed", "Arabic"], ["Maged", "m", "Maged", "Arabic"], ["Tarik", "m", "Tarik", "Arabic"]
+  ]
+};
+const HEAR = { en: "Hi there. This is how I sound when I read your text.", ar: "مرحبًا، هذا هو صوتي عندما أقرأ النص." };
+const synth = window.speechSynthesis;
+const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const $ = id => document.getElementById(id);
 const PLAY = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 0l11 7-11 7z"/></svg>', STOP = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1h12v12H1z"/></svg>';
 const SILENCE = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==";
-const state = { text: "Hello! This is your new voice app. Type anything you like, choose a voice, and press the button.", sex: "f", f: "af_heart", m: "am_michael", speed: "1" };
+const state = { text: "Hello! This is your new voice app. Type anything you like, choose a voice, and press the button.", sex: "f", f: "af_heart", m: "am_michael", speed: "1", source: "app", device: {} };
 try { Object.assign(state, JSON.parse(localStorage.getItem("tts") || "{}")); } catch {}
 const keep = () => { try { localStorage.setItem("tts", JSON.stringify(state)); } catch {} };
 
@@ -105,15 +127,63 @@ let worker = null, job = 0, busy = false, result = null, resultUrl = "", hearing
 
 const arabic = () => /[\u0600-\u06FF]/.test(state.text);
 
+const onDevice = () => state.source === "device" || arabic();
+const lang = () => arabic() ? "ar" : "en";
+
+// The device's voices for this language, most natural first.
+function deviceVoices() {
+  const all = (synth ? synth.getVoices() : []).filter(v => v.lang.toLowerCase().startsWith(lang()) || (lang() === "en" && /^eng/i.test(v.lang)));
+  const found = {};
+  for (const v of all) {
+    const id = `${v.name} ${v.voiceURI}`;
+    const at = KNOWN[lang()].findIndex(([k]) => k.includes("-x-") ? id.toLowerCase().includes(k) : new RegExp(`^(Apple |Microsoft )?${k}\\b`, "i").test(v.name));
+    if (at < 0) continue;
+    const [key, sex, name, accent] = KNOWN[lang()][at];
+    const tier = key.includes("-x-") || /premium/i.test(id) ? 2 : /enhanced/i.test(id) ? 1 : 0;
+    if (!found[key] || tier > found[key].tier) found[key] = { v, id: v.voiceURI, sex, name, about: accent + ["", ", enhanced", ", high quality"][tier], tier, at };
+  }
+  const known = Object.values(found).sort((a, b) => b.tier - a.tier || a.at - b.at);
+  if (known.length) return known;
+  // Chrome on Android names only a language and region, not a person.
+  const rank = v => /en[-_]us/i.test(v.lang) ? 0 : /en[-_]gb/i.test(v.lang) ? 1 : 2;
+  return all.sort((a, b) => rank(a) - rank(b)).slice(0, 6).map(v => ({
+    v, id: v.voiceURI, name: v.name, about: v.lang.replace("_", "-"),
+    sex: /female|\b(aria|jenny|zira|google us english)\b/i.test(v.name) ? "f" : /\b(male|guy|david|mark)\b/i.test(v.name) ? "m" : ""
+  }));
+}
+function deviceList() {
+  const all = deviceVoices(), mine = all.filter(d => d.sex === state.sex);
+  return { all, sexed: all.some(d => d.sex), list: mine.length ? mine : all, missing: !mine.length };
+}
+function devicePick(list) {
+  const saved = state.device[lang() + state.sex];
+  return list.find(d => d.id === saved) || list[0];
+}
+
+function row(id, name, about, on) {
+  return `<div class="v${on ? " on" : ""}"><button class="pick" data-pick="${esc(id)}" aria-pressed="${on}"><b>${esc(name)}</b><span class="soft">${esc(about)}</span></button><button class="hear" data-hear="${esc(id)}" aria-label="${hearing === id ? "Stop" : "Hear"} ${esc(name)}">${hearing === id ? STOP + "Stop" : PLAY + "Hear"}</button></div>`;
+}
 function show() {
   $("count").textContent = `${state.text.length} / 3000`;
+  const device = onDevice();
+  for (const b of $("source").children) b.setAttribute("aria-pressed", b.dataset.k === (device ? "device" : "app"));
   for (const b of $("sex").children) b.setAttribute("aria-pressed", b.dataset.k === state.sex);
   for (const b of $("speed").children) b.setAttribute("aria-pressed", b.dataset.k === state.speed);
-  $("voices").innerHTML = VOICES.filter(v => v[0][1] === state.sex).map(([id, name, about]) => {
-    const on = state[state.sex] === id;
-    return `<div class="v${on ? " on" : ""}"><button class="pick" data-pick="${id}" aria-pressed="${on}"><b>${name}</b><span class="soft">${about}</span></button><button class="hear" data-hear="${id}" aria-label="${hearing === id ? "Stop" : "Hear"} ${name}">${hearing === id ? STOP + "Stop" : PLAY + "Hear"}</button></div>`;
-  }).join("");
-  $("go").textContent = busy || speaking ? "Stop" : arabic() ? "Read Arabic aloud" : "Make voice";
+  let note = arabic() && state.source === "app" ? "App voices speak English only, so Arabic uses your device's voice. " : "";
+  $("sex").hidden = false;
+  if (device) {
+    const { all, sexed, list, missing } = deviceList(), pick = devicePick(list);
+    $("sex").hidden = !sexed;
+    if (!all.length) note += "This device gives web apps no voice for this language.";
+    else if (!sexed) note += "This browser doesn't say which voices are female or male. On Android, choose the voice in the phone's Settings: search for Text-to-speech.";
+    else if (missing) note += `This device has no ${state.sex === "f" ? "female" : "male"} voice for this language.`;
+    $("voices").innerHTML = list.map((d, i) => row(d.id, d.name, d.about + (i === 0 && d.tier !== undefined ? ", most natural here" : ""), d === pick)).join("");
+  } else $("voices").innerHTML = VOICES.filter(v => v[0][1] === state.sex).map(([id, name, about]) => row(id, name, about, state[state.sex] === id)).join("");
+  $("note").textContent = note; $("note").hidden = !note;
+  $("foot").textContent = device
+    ? "Device voices need no download and can't be saved as MP3. Some Android voices use the internet."
+    : "AI voices (Kokoro-82M), English only. The first use downloads about 107 MB, so use Wi-Fi. Your text stays on this device.";
+  $("go").textContent = busy || speaking ? "Stop" : device ? "Read aloud" : "Make voice";
 }
 function say(text) { $("msg").textContent = text || ""; $("msg").hidden = !text; }
 function progress(share, text) { $("work").hidden = false; $("bar").firstChild.style.width = share * 100 + "%"; $("status").textContent = text; }
@@ -147,42 +217,76 @@ function finish(d) {
   $("out").scrollIntoView({ block: "center", behavior: "smooth" });
 }
 
-function readArabic() {
-  const synth = window.speechSynthesis, v = synth && synth.getVoices().find(v => /^ar/i.test(v.lang));
-  if (!synth) return say("This device has no Arabic voice for the app to use.");
-  const u = new SpeechSynthesisUtterance(state.text);
-  u.lang = v ? v.lang : "ar-SA"; if (v) u.voice = v; u.rate = +state.speed;
-  u.onend = u.onerror = () => { speaking = false; show(); };
-  speaking = true; synth.cancel(); synth.speak(u); show();
-  say("Arabic is read by your device's own voice, so it can't be saved as MP3 and the voices above don't apply.");
+// Read with the device's voice, a few sentences at a time: long readings get cut off on some phones.
+let turn = 0, waiting = [];
+function deviceSpeak(text, d, rate, each, end) {
+  const mine = ++turn;
+  synth.cancel();
+  const parts = (text.match(/[^.!?؟…\n]+[.!?؟…\n]*\s*/g) || [text]).reduce((out, s) => {
+    if (out.length && out[out.length - 1].length + s.length < 180) out[out.length - 1] += s; else out.push(s);
+    return out;
+  }, []).filter(s => /[\p{L}\p{N}]/u.test(s));
+  if (!parts.length) return end("There is nothing to read in this text.");
+  waiting = parts.map((part, i) => {
+    const u = new SpeechSynthesisUtterance(part);
+    u.voice = d.v; u.lang = d.v.lang.replace("_", "-"); u.rate = rate;
+    u.onstart = () => { if (mine === turn) each(i, parts.length); };
+    u.onerror = e => { if (mine === turn) { turn++; synth.cancel(); end(`The device could not read this (${e.error}). Try another voice.`); } };
+    u.onend = () => { if (mine === turn && i === parts.length - 1) end(); };
+    return u;
+  });
+  waiting.forEach(u => synth.speak(u));
+}
+function deviceStop() { turn++; if (synth) synth.cancel(); speaking = false; }
+
+function readAloud() {
+  const d = devicePick(deviceList().list);
+  if (!d) return say("This device gives web apps no voice for this language.");
+  $("out").hidden = true; speaking = true; show(); progress(0, "Starting…");
+  deviceSpeak(state.text, d, +state.speed,
+    (i, n) => progress((i + 1) / n, n > 1 ? `Reading part ${i + 1} of ${n}` : "Reading…"),
+    problem => { speaking = false; idle(); say(problem); });
 }
 
-function stopSample() { sample.pause(); hearing = ""; }
+function stopSample() { sample.pause(); if (hearing && !speaking) deviceStop(); hearing = ""; }
 
 $("text").value = state.text;
-$("text").oninput = e => { state.text = e.target.value; keep(); show(); };
-$("clear").onclick = () => { $("text").value = state.text = ""; keep(); show(); $("text").focus(); };
+$("text").oninput = e => { if (speaking) { deviceStop(); idle(); } state.text = e.target.value; keep(); show(); };
+$("clear").onclick = () => { if (speaking) { deviceStop(); idle(); } $("text").value = state.text = ""; keep(); show(); $("text").focus(); };
+$("source").onclick = e => {
+  const k = e.target.dataset.k; if (!k) return;
+  if (speaking) { deviceStop(); idle(); }
+  if (busy) { job++; engine().postMessage({ type: "stop" }); idle(); }
+  state.source = k; stopSample(); say(""); keep(); show();
+};
 $("sex").onclick = e => { const k = e.target.dataset.k; if (k) { state.sex = k; stopSample(); keep(); show(); } };
 $("speed").onclick = e => { const k = e.target.dataset.k; if (k) { state.speed = k; keep(); show(); } };
 $("voices").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
   const { pick, hear } = b.dataset, was = hearing;
-  if (pick) state[state.sex] = pick;
+  const device = onDevice(), choose = id => { if (device) state.device[lang() + state.sex] = id; else state[state.sex] = id; };
+  if (speaking) { deviceStop(); idle(); }
+  if (pick) choose(pick);
   if (hear) {
     stopSample(); player.pause();
-    if (was !== hear) { hearing = hear; state[state.sex] = hear; sample.src = `samples/${hear}.mp3`; sample.play().catch(() => { hearing = ""; show(); }); }
+    if (was !== hear) {
+      hearing = hear; choose(hear);
+      const over = () => { if (hearing === hear) { hearing = ""; show(); } };
+      if (device) deviceSpeak(HEAR[lang()], devicePick(deviceList().list), +state.speed, () => {}, problem => { over(); say(problem); });
+      else { sample.src = `samples/${hear}.mp3`; sample.play().catch(over); }
+    }
   }
   keep(); show();
-  document.querySelector(pick ? `[data-pick="${pick}"]` : `[data-hear="${hear}"]`).focus({ preventScroll: true });
+  [...$("voices").querySelectorAll("button")].find(x => pick ? x.dataset.pick === pick : x.dataset.hear === hear)?.focus({ preventScroll: true });
 };
 sample.onended = () => { hearing = ""; show(); };
 $("go").onclick = () => {
-  if (speaking) { speechSynthesis.cancel(); speaking = false; return show(); }
+  if (speaking) { deviceStop(); return idle(); }
   if (busy) { job++; engine().postMessage({ type: "stop" }); return idle(); }
   say("");
   if (!state.text.trim()) { say("Type some text first."); return $("text").focus(); }
   stopSample(); player.pause();
-  if (arabic()) return readArabic();
+  if (onDevice()) return readAloud();
   // Phones only allow sound that starts from a tap, so open the player now.
   $("out").hidden = true; player.src = SILENCE; player.play().catch(() => {});
   busy = true; job++;
@@ -199,6 +303,13 @@ $("save").onclick = () => {
   document.body.append(a); a.click(); a.remove();
 };
 show();
+if (synth) {
+  // Phones fill their voice list a moment after the page opens.
+  const refresh = () => { if (onDevice() && !hearing) show(); };
+  synth.addEventListener?.("voiceschanged", refresh);
+  [300, 1000, 2500, 5000].forEach(ms => setTimeout(refresh, ms));
+  addEventListener("pagehide", () => synth.cancel());
+}
 }
 </script>
 </body>
