@@ -8,6 +8,7 @@ import { phonemize } from "./lib/phonemizer.js";
 const PARTS = [17825792, 17825792, 17825792, 17825792, 17825792, 3232156];
 const WASM_BYTES = 14848852;
 const RATE = 24000;
+const CALM_LENGTH = 110, CALM_FROM = 20, CALM_SPEED = 0.92;
 const CACHE = "voice-model-v1";
 const TOTAL = PARTS.reduce((a, b) => a + b, WASM_BYTES);
 
@@ -158,11 +159,13 @@ async function speak({ id, text, voice: v, speed }) {
     const ph = await toPhonemes(pieces[i], v[0] === "b");
     const ids = [...ph].map(c => vocab[c]).filter(n => n !== undefined).slice(0, 510);
     if (!ids.length) continue;
-    const at = Math.min(ids.length, 509) * 256;
+    // The model rushes short text. Reading it in the manner of a longer one, a little slower, sounds calmer.
+    // Below about four words that adds stray sounds, so those keep their own manner.
+    const at = Math.min(ids.length < CALM_FROM ? ids.length : Math.max(ids.length, CALM_LENGTH), 509) * 256;
     const out = await session.run({
       input_ids: new ort.Tensor("int64", BigInt64Array.from([0, ...ids, 0], BigInt), [1, ids.length + 2]),
       style: new ort.Tensor("float32", styles.slice(at, at + 256), [1, 256]),
-      speed: new ort.Tensor("float32", [speed], [1])
+      speed: new ort.Tensor("float32", [speed * CALM_SPEED], [1])
     });
     await new Promise(r => setTimeout(r)); // let a stop message in
     if (current !== id) return;
