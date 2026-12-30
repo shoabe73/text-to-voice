@@ -64,7 +64,7 @@ textarea{display:block;width:100%;min-height:150px;padding:14px;border:2px solid
 #marks button{border:2px solid var(--line);border-radius:12px;background:var(--card);padding:4px 2px 6px;line-height:1.15;touch-action:manipulation}
 #marks button:active{background:var(--hot);color:#21123f}
 #marks button:disabled{opacity:.45;cursor:default}
-#marks b{display:block;font-size:24px;line-height:28px;font-weight:800}#marks span{font-size:13px}
+#marks b{display:block;font-size:24px;line-height:28px;font-weight:800}#marks span{display:block;font-size:13px;line-height:1.35}#marks [lang=ar]{font-weight:600}
 .under{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .link{background:none;border:0;padding:0 4px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 </style>
@@ -360,13 +360,13 @@ function readAloud() {
 
 function stopSample() { sample.pause(); if (hearing && !speaking) deviceStop(); hearing = ""; }
 
-// Punctuation buttons: [mark, Arabic mark, name]
-const MARKS = [[",", "،", "Comma"], [".", ".", "Full stop"], ["?", "؟", "Question"], ["!", "!", "Excited"], ["...", "...", "Thinking"], ["—", "—", "Long pause"], [":", ":", "List"]];
+// Punctuation buttons: [mark, Arabic mark, name, Arabic name]
+const MARKS = [[",", "،", "Comma", "فاصلة"], [".", ".", "Full stop", "نقطة"], ["?", "؟", "Question", "استفهام"], ["!", "!", "Excited", "تعجب"], ["...", "...", "Thinking", "تفكير"], ["—", "—", "Long pause", "وقفة طويلة"], [":", ":", "List", "قائمة"]];
 const box = $("text");
 let caret = state.text.length, undo = [];
 function drawMarks() {
-  $("marks").innerHTML = MARKS.map(([en, ar, name], i) => `<button data-i="${i}" aria-label="Add ${name.toLowerCase()}"><b>${arabic() ? ar : en}</b><span>${name}</span></button>`).join("")
-    + `<button data-undo ${undo.length ? "" : "disabled"}><b aria-hidden="true">↶</b><span>Undo</span></button>`;
+  $("marks").innerHTML = MARKS.map(([en, ar, name, arName], i) => `<button data-i="${i}" aria-label="Add ${name.toLowerCase()}, ${arName}"><b>${arabic() ? ar : en}</b><span>${name}</span><span lang="ar" dir="rtl">${arName}</span></button>`).join("")
+    + `<button data-undo ${undo.length ? "" : "disabled"}><b aria-hidden="true">↶</b><span>Undo</span><span lang="ar" dir="rtl">تراجع</span></button>`;
 }
 function setText(text, at) {
   const typing = document.activeElement === box;
