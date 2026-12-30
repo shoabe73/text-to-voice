@@ -27,6 +27,10 @@ Needs Node.js 18 or later.
 
 To add one: add its id to `VOICES` in `setup.mjs` and `index.html`, run setup, and add a sample MP3 with the same id.
 
+## Punctuation effects
+
+The model barely reacts to punctuation, so `docs/engine.js` makes the effects: after the download it adds a few steps to the model's graph that set the length and pitch of each sound. `direct()` holds what each mark does. They work with the app voices, not with device voices.
+
 ## Device voices
 
 Optional: the phone's own voices, with no download and no MP3. The app lists the most natural one first and selects it by default. The order comes from the Readium speech project's voice ratings (github.com/readium/speech, BSD-3).

@@ -67,7 +67,8 @@ textarea{flex:1;display:block;width:100%;min-height:56px;padding:10px 12px 0;bor
 #marks button{border:2px solid var(--line);border-radius:12px;background:var(--card);padding:1px 2px 4px;line-height:1.1;touch-action:manipulation}
 #marks button:active{background:var(--hot);color:#21123f}
 #marks button:disabled{opacity:.45;cursor:default}
-#marks b{display:block;font-size:22px;line-height:23px;height:23px;font-weight:800}#marks svg{width:19px;height:19px;margin-top:3px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#marks span{display:block;font-size:12.5px;line-height:16px;white-space:nowrap}#marks [lang=ar]{font-weight:600}
+#marks b{display:block;font-size:22px;line-height:23px;height:23px;font-weight:800}#marks svg{width:19px;height:19px;margin-top:3px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#marks b{display:flex;justify-content:center;align-items:center;gap:6px}#marks .tune{width:35px;height:17px;margin:0;stroke:light-dark(#c8401a,#ff8a63);stroke-width:2.4}#marks button:active .tune{stroke:#21123f}
+#marks span{display:block;font-size:12.5px;line-height:16px;white-space:nowrap}#marks [lang=ar]{font-weight:600}
 .under{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 8px 0 12px}.under .soft{font-size:13px}
 .link{min-height:32px;font-size:14px;background:none;border:0;padding:0 4px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 </style>
@@ -370,12 +371,21 @@ function readAloud() {
 
 function stopSample() { sample.pause(); if (hearing && !speaking) deviceStop(); hearing = ""; }
 
-// Punctuation buttons: [mark, Arabic mark, name, Arabic name]
-const MARKS = [[",", "،", "Comma", "فاصلة"], [".", ".", "Full stop", "نقطة"], ["?", "؟", "Question", "استفهام"], ["!", "!", "Excited", "تعجب"], ["...", "...", "Thinking", "تفكير"], ["—", "—", "Long pause", "وقفة طويلة"], [":", ":", "List", "قائمة"]];
+// Punctuation buttons: [mark, Arabic mark, what it does, the same in Arabic, a drawing of the voice].
+// In the drawings height is pitch, and a gap is silence. The engine's direct() makes these effects.
+const MARKS = [
+  [",", "،", "Short pause", "وقفة قصيرة", "M1 9q6-5 13-4M20 9q6 0 13-1"],
+  [".", ".", "Ending", "نهاية", "M1 5q15 0 20 9M31 14h.01"],
+  ["?", "؟", "Question", "سؤال", "M1 13q17 2 27-10M28 3l-5 .5M28 3l.5 5"],
+  ["!", "!", "Excited", "حماس", "M1 13l5-9 5 7 6-10 6 10 5-7 5 9"],
+  ["...", "...", "Thinking", "تفكير", "M1 8q4 6 8 3t8 3M24 14h.01M29 14h.01M34 14h.01"],
+  ["—", "—", "Long pause", "وقفة طويلة", "M1 8h7M27 8h7"],
+  [":", ":", "Get ready", "تمهيد", "M1 10h12M21 5h.01M21 13h.01M27 5h7M27 13h7"]
+];
 const box = $("text");
 let caret = state.text.length, undo = [];
 function drawMarks() {
-  $("marks").innerHTML = MARKS.map(([en, ar, name, arName], i) => `<button data-i="${i}" aria-label="Add ${name.toLowerCase()}, ${arName}"><b>${arabic() ? ar : en}</b><span>${name}</span><span lang="ar" dir="rtl">${arName}</span></button>`).join("")
+  $("marks").innerHTML = MARKS.map(([en, ar, name, arName, line], i) => `<button data-i="${i}" aria-label="Add ${name.toLowerCase()}, ${arName}"><b>${arabic() ? ar : en}<svg class="tune" viewBox="0 0 35 17" aria-hidden="true"><path d="${line}"/></svg></b><span>${name}</span><span lang="ar" dir="rtl">${arName}</span></button>`).join("")
     + `<button data-undo ${undo.length ? "" : "disabled"}><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></b><span>Undo</span><span lang="ar" dir="rtl">تراجع</span></button>`;
 }
 function setText(text, at) {
