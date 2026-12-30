@@ -12,9 +12,8 @@
 :root{color-scheme:light dark;--bg:light-dark(#cdbcff,#22143f);--ink:light-dark(#21123f,#f3edff);--card:light-dark(#fff,#35225c);--line:light-dark(#21123f,#8f78c9);--soft:light-dark(#4d3b78,#cdbdf2);--hot:#ff6a3d;--on:light-dark(#21123f,#f3edff);--onink:light-dark(#fff,#22143f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
-main{max-width:640px;margin:auto;padding:16px 16px 24px;display:grid;gap:18px}
-html{scroll-padding-bottom:120px}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+main{width:100%;max-width:640px;margin:0 auto;padding:8px 16px 0;flex:1;display:flex;flex-direction:column;gap:8px}
 h1{font-size:34px;line-height:1.05;font-weight:800;margin:0}
 h2{font-size:17px;font-weight:800;margin:0 0 8px}
 p{margin:0}.soft{color:var(--soft);font-size:14px}
@@ -27,9 +26,9 @@ button,textarea{font:inherit;color:inherit}button{cursor:pointer;min-height:44px
 <body>
 <style>
 header{background:light-dark(#21123f,#3d2670);color:#fff;overflow:hidden}
-header div{max-width:640px;margin:auto;padding:14px 16px 8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:0 12px;align-items:center}
-header h1{font-size:30px;align-self:end}header p{color:#d9ccff;font-size:14px;line-height:1.35;margin-top:4px;align-self:start}
-#hero{display:block;width:100%;height:auto;grid-column:2;grid-row:1/3}
+header div{max-width:640px;margin:auto;padding:5px 16px 3px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+header h1{font-size:25px;white-space:nowrap}
+#hero{display:block;width:124px;height:52px;flex:none}
 #hero .b{fill:#ff6a3d;transform-box:fill-box;transform-origin:center}
 #hero .b:nth-child(3n){fill:#ffc53d}#hero .b:nth-child(3n+1){fill:#cdbcff}
 .live #hero .b{animation:beat .7s ease-in-out infinite alternate}
@@ -38,7 +37,6 @@ header h1{font-size:30px;align-self:end}header p{color:#d9ccff;font-size:14px;li
 </style>
 <header><div>
 <h1>Text to voice</h1>
-<p>Type it, choose a voice, hear it.</p>
 <svg id="hero" viewBox="0 0 360 150" aria-hidden="true">
 <ellipse cx="180" cy="146" rx="170" ry="12" fill="#fff" opacity=".1"/>
 <g transform="rotate(-6 70 80)">
@@ -60,20 +58,24 @@ header h1{font-size:30px;align-self:end}header p{color:#d9ccff;font-size:14px;li
 <main>
 
 <style>
-textarea{display:block;width:100%;min-height:120px;padding:14px;border:2px solid var(--line);border-radius:14px;background:var(--card);resize:vertical}
-#marks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
-#marks button{border:2px solid var(--line);border-radius:12px;background:var(--card);padding:4px 2px 6px;line-height:1.15;touch-action:manipulation}
+#write{flex:1;display:flex;flex-direction:column;gap:6px}
+#box{flex:1;min-height:92px;display:flex;flex-direction:column;border:2px solid var(--line);border-radius:14px;background:var(--card)}
+#box:focus-within{outline:3px solid var(--hot);outline-offset:1px}
+textarea{flex:1;display:block;width:100%;min-height:56px;padding:10px 12px 0;border:0;background:none;resize:none;outline:0!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#marks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#marks button{border:2px solid var(--line);border-radius:12px;background:var(--card);padding:1px 2px 4px;line-height:1.1;touch-action:manipulation}
 #marks button:active{background:var(--hot);color:#21123f}
 #marks button:disabled{opacity:.45;cursor:default}
-#marks b{display:block;font-size:24px;line-height:28px;font-weight:800}#marks span{display:block;font-size:13px;line-height:1.35}#marks [lang=ar]{font-weight:600}
-.under{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.link{background:none;border:0;padding:0 4px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#marks b{display:block;font-size:22px;line-height:23px;height:23px;font-weight:800}#marks svg{width:19px;height:19px;margin-top:3px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#marks span{display:block;font-size:12.5px;line-height:16px;white-space:nowrap}#marks [lang=ar]{font-weight:600}
+.under{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 8px 0 12px}.under .soft{font-size:13px}
+.link{min-height:32px;font-size:14px;background:none;border:0;padding:0 4px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 </style>
-<section>
-<h2><label for="text">Your text</label></h2>
-<textarea id="text" maxlength="3000" dir="auto" placeholder="Type or paste your text here"></textarea>
+<section id="write">
+<label for="text" class="sr">Your text</label>
+<div id="box"><textarea id="text" maxlength="3000" dir="auto" placeholder="Type or paste your text here"></textarea>
+<div class="under"><span class="soft" id="count"></span><button class="link" id="clear">Clear</button></div></div>
 <div id="marks" role="group" aria-label="Add punctuation"></div>
-<div class="under"><span class="soft" id="count"></span><button class="link" id="clear">Clear</button></div>
 </section>
 
 <style>
@@ -81,17 +83,18 @@ textarea{display:block;width:100%;min-height:120px;padding:14px;border:2px solid
 .seg button{border:0;background:none;font-weight:600}
 .seg button[aria-pressed=true]{background:var(--on);color:var(--onink)}
 .seg :focus-visible{outline-offset:-5px}
-.line{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}.line h2{margin:0}.line .seg button{font-size:15px;gap:6px;padding:0 4px;white-space:nowrap}.line .seg svg{width:17px;height:17px}
-#source{grid-auto-columns:auto}
-@media(max-width:359px){.line svg{display:none!important}}
-#row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(62px,1fr);gap:6px;margin-top:10px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:thin}
+.two{display:grid;grid-template-columns:1.12fr 1fr;gap:6px}.two:has(#sex[hidden]){grid-template-columns:1fr}
+.two .seg button,#speed button{font-size:15px;gap:5px;padding:0 3px;white-space:nowrap}.two svg{width:16px;height:16px}#speed svg{width:17px;height:17px}
+.seg button{min-height:40px}
+@media(max-width:359px){.two svg{display:none!important}}
+#row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(62px,1fr);gap:4px;margin-top:6px;overflow-x:auto;padding:0 0 4px;scrollbar-width:none}
 #row.wide{grid-auto-columns:minmax(92px,1fr)}
-#now{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;background:var(--card);border-radius:14px;padding:4px 4px 4px 14px;margin-top:4px}#now b{display:block;line-height:1.3}
-#sex{margin-top:10px}#note{margin-top:8px}
-.v{border:2px solid transparent;border-radius:14px;background:none;padding:6px 2px;display:grid;justify-items:center;align-content:start;gap:4px;font-size:14px;line-height:1.2;font-weight:600;text-align:center;overflow-wrap:anywhere}
+#now{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;background:var(--card);border-radius:14px;padding:3px 3px 3px 14px}#now b{margin-inline-end:8px}#now .hear{min-height:40px}
+#note{font-size:13px;line-height:1.35;margin-top:6px}
+.v{border:2px solid transparent;border-radius:14px;background:none;padding:4px 2px;display:grid;justify-items:center;align-content:start;gap:2px;font-size:13px;line-height:1.2;font-weight:600;text-align:center;overflow-wrap:anywhere}
 .v.on{border-color:var(--hot);background:var(--card)}
 #row :focus-visible{outline-offset:-4px}
-.face{width:52px;height:52px;border-radius:50%;display:block}
+.face{width:46px;height:46px;border-radius:50%;display:block}
 .mouth{transform-box:fill-box;transform-origin:center}
 .talk .mouth{animation:talk .28s ease-in-out infinite alternate}
 .talk .face{outline:3px solid var(--hot);outline-offset:2px}
@@ -102,48 +105,45 @@ textarea{display:block;width:100%;min-height:120px;padding:14px;border:2px solid
 .hear svg,.go svg{width:14px;height:14px;fill:currentColor;flex:none}
 </style>
 <section>
-<div class="line"><h2>Voice</h2><div class="seg" id="source"><button data-k="app"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>App voices</button><button data-k="device"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>Device voice</button></div></div>
+<div class="two"><div class="seg" id="source" role="group" aria-label="Voices from"><button data-k="app"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>App</button><button data-k="device"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>Device</button></div><div class="seg" id="sex" role="group" aria-label="Female or male"><button data-k="f">Female</button><button data-k="m">Male</button></div></div>
 <p class="soft" id="note" hidden></p>
-<div class="seg" id="sex"><button data-k="f">Female</button><button data-k="m">Male</button></div>
 <div id="voices"></div>
 </section>
 
-<section>
-<div class="line"><h2>Speed</h2><div class="seg" id="speed"><button data-k="0.8"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>Slow</button><button data-k="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></svg>Normal</button><button data-k="1.2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6 6-6 6M9 6l6 6-6 6M15 6l6 6-6 6"/></svg>Fast</button></div></div>
-</section>
+<div class="seg" id="speed" role="group" aria-label="Speed"><button data-k="0.8"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>Slow</button><button data-k="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></svg>Normal</button><button data-k="1.2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6 6-6 6M9 6l6 6-6 6M15 6l6 6-6 6"/></svg>Fast</button></div>
 
 <style>
-#act{position:sticky;bottom:0;z-index:2;margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:2px solid var(--line)}
-#work,#msg{margin-bottom:10px}
-.go{width:100%;min-height:56px;border:0;border-radius:14px;background:var(--hot);color:#21123f;font-size:19px;font-weight:800}
-#bar{height:10px;border-radius:9px;background:var(--card);overflow:hidden;margin:2px 0 6px}
+#act{position:sticky;bottom:0;z-index:2;margin:0 -16px;padding:8px 16px;background:var(--bg)}
+#work,#msg{margin-bottom:6px;line-height:1.3}
+.go{width:100%;min-height:52px;border:0;border-radius:14px;background:var(--hot);color:#21123f;font-size:19px;font-weight:800}
+#bar{height:8px;border-radius:9px;background:var(--card);overflow:hidden;margin:0 0 4px}
 #bar i{display:block;height:100%;width:0;background:var(--hot);transition:width .3s}
-#wave{display:flex;align-items:center;gap:2px;height:84px}
+#wave{display:flex;align-items:center;gap:2px;height:40px}
 #wave i{flex:1;background:var(--ink);border-radius:9px;min-height:4px}
 #wave i.past{background:var(--hot)}
-#out{background:var(--card);border-radius:14px;padding:16px;display:grid;gap:12px}
+#out{position:absolute;inset:auto 10px 100% 10px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px;display:grid;gap:8px;box-shadow:0 -6px 30px #0006}
+#top{display:flex;justify-content:space-between;align-items:center}#close{border:0;background:none;width:44px;font-size:26px;line-height:1}
 audio{width:100%;display:block}
 .save{border:2px solid var(--line);background:none;border-radius:12px;font-weight:800;width:100%}
 #msg{font-weight:600}
 </style>
-<section id="out" hidden>
-<div id="who"></div>
+<section id="act" aria-live="polite">
+<div id="out" role="group" aria-label="Your recording" hidden>
+<div id="top"><div id="who"></div><button id="close" aria-label="Close">×</button></div>
 <div id="wave" aria-hidden="true"></div>
 <audio id="player" controls playsinline></audio>
 <button class="save" id="save" hidden>Save MP3</button>
-</section>
-<section id="act" aria-live="polite">
+</div>
 <div id="work" hidden><div id="bar"><i></i></div><p id="status"></p></div>
 <p id="msg" hidden></p>
 <button class="go" id="go">Make voice</button>
 </section>
-<p class="soft" id="foot"></p>
 </main>
 <style>
-footer{background:light-dark(#21123f,#3d2670);color:#fff;text-align:center;padding:0 16px 28px;font-weight:600;font-size:14px;text-wrap:balance}
-footer svg{display:block;width:calc(100% + 32px);height:44px;margin:0 -16px 14px;fill:var(--bg)}
+footer{background:light-dark(#21123f,#3d2670);color:#fff;text-align:center;padding:5px 8px 7px;font-size:13px;font-weight:600;line-height:1.4}
+footer p{font-size:12px;font-weight:400;color:#d9ccff}
 </style>
-<footer><svg viewBox="0 0 360 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h360v18q-30 26-60 4t-60 4-60-2-60 4-60-4-60-2z"/></svg>Designed by Dr. Wael Shoabe • Built with Claude</footer>
+<footer><p id="foot"></p>Designed by Dr. Wael Shoabe • Built with Claude</footer>
 
 <script>
 {
@@ -284,15 +284,15 @@ function show() {
     const { all, sexed, list, missing } = deviceList(), pick = devicePick(list);
     $("sex").hidden = !sexed;
     if (!all.length) note += "This device gives web apps no voice for this language.";
-    else if (!sexed) note += "This browser doesn't say which voices are female or male. On Android, choose the voice in the phone's Settings: search for Text-to-speech.";
+    else if (!sexed) note += "This browser doesn't name voices as female or male. On Android, choose one in Settings: Text-to-speech.";
     else if (missing) note += `This device has no ${state.sex === "f" ? "female" : "male"} voice for this language.`;
     drawVoices(list.map((d, i) => ({ id: d.id, name: d.name, sex: d.sex, on: d === pick, about: d.about + (i === 0 && d.tier !== undefined ? (d.tier === 3 ? ", recommended" : ", most natural here") : "") })), true);
   } else drawVoices(VOICES.filter(v => v[0][1] === state.sex).map(([id, name, about]) => ({ id, name, about, on: state[state.sex] === id })), false);
   live();
   $("note").textContent = note; $("note").hidden = !note;
   $("foot").textContent = device
-    ? "Device voices need no download and can't be saved as MP3. Edge's voices and some Android voices send your text over the internet."
-    : "AI voices (Kokoro-82M), English only. The first use downloads about 107 MB, so use Wi-Fi. Your text stays on this device.";
+    ? "No MP3. Edge and some Android voices send your text online."
+    : "English AI voices (Kokoro-82M). First use: 107 MB download.";
   $("go").textContent = busy || speaking ? "Stop" : device ? "Read aloud" : "Make voice";
 }
 // Move the picture at the top, and the face, while there is sound.
@@ -333,7 +333,6 @@ function finish(d) {
   $("out").hidden = false; $("save").hidden = false;
   player.src = resultUrl;
   player.play().catch(() => {}); // if refused, the play button is on screen
-  $("out").scrollIntoView({ block: "center", behavior: "smooth" });
 }
 
 // Read with the device's voice, a few sentences at a time: long readings get cut off on some phones.
@@ -377,7 +376,7 @@ const box = $("text");
 let caret = state.text.length, undo = [];
 function drawMarks() {
   $("marks").innerHTML = MARKS.map(([en, ar, name, arName], i) => `<button data-i="${i}" aria-label="Add ${name.toLowerCase()}, ${arName}"><b>${arabic() ? ar : en}</b><span>${name}</span><span lang="ar" dir="rtl">${arName}</span></button>`).join("")
-    + `<button data-undo ${undo.length ? "" : "disabled"}><b aria-hidden="true">↶</b><span>Undo</span><span lang="ar" dir="rtl">تراجع</span></button>`;
+    + `<button data-undo ${undo.length ? "" : "disabled"}><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></b><span>Undo</span><span lang="ar" dir="rtl">تراجع</span></button>`;
 }
 function setText(text, at) {
   const typing = document.activeElement === box;
@@ -414,6 +413,7 @@ $("source").onclick = e => {
   state.source = k; stopSample(); say(""); keep(); show();
 };
 $("sex").onclick = e => { const k = e.target.closest("button")?.dataset.k; if (k) { state.sex = k; stopSample(); keep(); show(); } };
+$("close").onclick = () => { player.pause(); $("out").hidden = true; $("go").focus(); };
 $("speed").onclick = e => { const k = e.target.closest("button")?.dataset.k; if (k) { state.speed = k; keep(); show(); } };
 $("voices").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
